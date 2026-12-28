@@ -1,4 +1,4 @@
-name: Dune Marmara Forum IMAX Monitor
+name: Dune IMAX Multi-Cinema Monitor
 
 on:
   schedule:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   check-sessions:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -32,8 +32,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          FILM_URL: "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
-          TARGET_CINEMA: "Marmara Forum"
+          TARGETS_FILE: "targets.json"
           SEEN_FILE: "seen_sessions.json"
         run: python tracker.py
 
