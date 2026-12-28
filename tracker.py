@@ -240,132 +240,150 @@ def dismiss_cookie_banner(page) -> None:
         pass
 
 
-def click_first_visible(page, text: str, max_try: int = 8, wait_ms: int = 2000) -> bool:
-    candidates = page.get_by_text(text, exact=False)
-    count = candidates.count()
-    for idx in range(min(count, max_try)):
-        el = candidates.nth(idx)
-        try:
-            if el.is_visible(timeout=1000):
-                el.scroll_into_view_if_needed(timeout=1500)
-                el.click(timeout=2500)
-                page.wait_for_timeout(wait_ms)
-                return True
-        except Exception:
+def click_card_by_text(page, needle: str, wait_ms: int = 2000) -> bool:
+    clicked = page.evaluate(
+        """(targetText) => {
+            const needle = targetText.toLowerCase();
+            const candidates = Array.from(document.querySelectorAll('div, li, button, a, label'));
+            let best = null;
+            let bestLen = Infinity;
+            for (const el of candidates) {
+                const txt = (el.innerText || '').trim();
+                const low = txt.toLowerCase();
+                if (!low.includes(needle)) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width < 120 || r.height < 40 || txt.length > 350) continue;
+                if (txt.length < bestLen) {
+                    best = el;
+                    bestLen = txt.length;
+                }
+            }
+            if (!best) return false;
+            best.scrollIntoView({ block: 'center' });
+            best.click();
+            return true;
+        }""",
+        needle,
+    )
+    if clicked:
+        page.wait_for_timeout(wait_ms)
+    return bool(clicked)
+
+
+def extract_imax_from_right_panel(page, source: str, cinema_display: str, day_label: str, url: str, target_format: str, seen_keys: set) -> list[dict]:
+    items = []
+    panel_text = page.evaluate(
+        """() => {
+            const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, section'));
+            for (const el of headings) {
+                const t = (el.innerText || '').trim();
+                if (t.startsWith('Tarih ve Seans Seçimi') && t.length < 2500) {
+                    return t;
+                }
+            }
+            return document.body.innerText || '';
+        }"""
+    )
+    lines = [ln.strip() for ln in panel_text.splitlines() if ln.strip()]
+    current_format = ""
+    for line in lines:
+        up = line.upper()
+        if "IMAX" in up and len(line) <= 40:
+            current_format = line
             continue
-    return False
+        if re.search(r"\b(2D|3D|GOLD CLASS|4DX|SCREENX|STARIUM)\b", up) and "IMAX" not in up and len(line) <= 40:
+            current_format = line
+            continue
+        for m in TIME_RE.finditer(line):
+            t_str = m.group(0)
+            if target_format in current_format.lower() or target_format in line.lower():
+                sid = make_session_id(source, cinema_display, day_label, t_str, current_format or "IMAX")
+                if sid not in seen_keys:
+                    seen_keys.add(sid)
+                    items.append(
+                        {
+                            "id": sid,
+                            "source": source,
+                            "cinema": cinema_display,
+                            "day": day_label,
+                            "time": t_str,
+                            "format": current_format or "IMAX",
+                            "url": url,
+                        }
+                    )
+    return items
 
 
 def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
-    """Paribu Cineverse biletleme sayfasında salon ve Dune filmini seçip IMAX seanslarını okur."""
     found = []
     seen_keys = set()
     if not targets:
         return found
 
     url = targets[0]["url"]
-    page = browser.new_page(viewport={"width": 1366, "height": 900})
+    page = browser.new_page(viewport={"width": 1440, "height": 960})
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=45000)
         page.wait_for_timeout(3000)
         dismiss_cookie_banner(page)
-        page.wait_for_timeout(2500)
+        page.wait_for_timeout(2000)
 
         for target in targets:
             source = target["source"]
             cinema_display = target["cinema"]
             target_format = target.get("format", "IMAX").lower()
 
-            cinema_clicked = click_first_visible(page, cinema_display, wait_ms=2500)
             film_clicked = False
             for title in DUNE_TITLES:
-                if click_first_visible(page, title, wait_ms=2500):
+                if click_card_by_text(page, title, wait_ms=1500):
                     film_clicked = True
                     break
 
-            imax_clicked = False
-            for fmt_label in ("IMAX", "Imax"):
+            cinema_clicked = click_card_by_text(page, cinema_display, wait_ms=2200)
+            if not cinema_clicked:
+                short_name = cinema_display.replace("Paribu Cineverse", "").strip()
+                cinema_clicked = click_card_by_text(page, short_name, wait_ms=2200)
+
+            day_buttons = page.evaluate(
+                """() => {
+                    const out = [];
+                    const els = Array.from(document.querySelectorAll('button, div, span'));
+                    for (const el of els) {
+                        const txt = (el.innerText || '').trim().replace(/\\s+/g, ' ');
+                        if (/^\\d{1,2}\\s+(Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara|Aralık)(\\s+(Pzt|Sal|Çar|Per|Cum|Cmt|Paz|Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi|Pazar))?$/i.test(txt)) {
+                            const r = el.getBoundingClientRect();
+                            if (r.width > 40 && r.height > 25 && r.x > 700) {
+                                out.push(txt);
+                            }
+                        }
+                    }
+                    return Array.from(new Set(out)).slice(0, 7);
+                }"""
+            )
+
+            cinema_items = extract_imax_from_right_panel(
+                page, source, cinema_display, "Aktif Gün", url, target_format, seen_keys
+            )
+
+            for day_txt in day_buttons:
                 try:
-                    loc = page.get_by_text(fmt_label, exact=True).first
+                    loc = page.get_by_text(day_txt, exact=False).last
                     if loc.is_visible(timeout=800):
                         loc.click(timeout=1500)
-                        page.wait_for_timeout(1500)
-                        imax_clicked = True
-                        break
+                        page.wait_for_timeout(1200)
+                        cinema_items.extend(
+                            extract_imax_from_right_panel(
+                                page, source, cinema_display, day_txt, url, target_format, seen_keys
+                            )
+                        )
                 except Exception:
                     continue
 
             print(
-                f"[Paribu] {cinema_display} -> salon: {cinema_clicked} | "
-                f"Dune: {film_clicked} | IMAX filtresi: {imax_clicked}"
+                f"[Paribu] {cinema_display} -> film: {film_clicked} | salon: {cinema_clicked} | "
+                f"günler: {day_buttons} | IMAX: {len(cinema_items)}"
             )
-
-            body_text = page.locator("body").inner_text()
-            lines = [line.strip() for line in body_text.splitlines() if line.strip()]
-
-            # Tarih sekmelerini topla
-            day_tabs = []
-            for loc in page.locator("button, [role='tab'], div, span").all():
-                try:
-                    txt = (loc.inner_text() or "").strip()
-                    if (
-                        len(txt) <= 24
-                        and re.search(
-                            r"\b(Bugün|Yarın|\d{1,2}\s+(Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara))\b",
-                            txt,
-                            re.I,
-                        )
-                        and loc.is_visible(timeout=400)
-                    ):
-                        day_tabs.append((txt, loc))
-                except Exception:
-                    continue
-
-            snapshots = [("aktif", lines)]
-            for label, loc in day_tabs[:6]:
-                try:
-                    loc.click(timeout=1800)
-                    page.wait_for_timeout(1200)
-                    snap_lines = [ln.strip() for ln in page.locator("body").inner_text().splitlines() if ln.strip()]
-                    snapshots.append((label.replace("\n", " "), snap_lines))
-                except Exception:
-                    continue
-
-            cinema_sessions = 0
-            for day_label, snap_lines in snapshots:
-                page_has_imax = any(target_format in ln.lower() for ln in snap_lines)
-                for i, line in enumerate(snap_lines):
-                    times_in_line = TIME_RE.findall(line)
-                    if not times_in_line:
-                        continue
-                    # Saat içeren satırda 24 saatlik gerçek seans saatlerini al
-                    for match in TIME_RE.finditer(line):
-                        t_str = match.group(0)
-                        context = " ".join(snap_lines[max(0, i - 3) : i + 3])
-                        if imax_clicked or (target_format in context.lower()) or page_has_imax:
-                            sid = make_session_id(source, cinema_display, day_label, t_str, "IMAX")
-                            if sid not in seen_keys:
-                                seen_keys.add(sid)
-                                cinema_sessions += 1
-                                found.append(
-                                    {
-                                        "id": sid,
-                                        "source": source,
-                                        "cinema": cinema_display,
-                                        "day": day_label,
-                                        "time": t_str,
-                                        "format": target.get("format", "IMAX"),
-                                        "url": url,
-                                    }
-                                )
-
-            print(f"[Paribu] {cinema_display} IMAX seans sayısı: {cinema_sessions}")
-
-            if cinema_sessions == 0:
-                time_lines = [ln for ln in lines if TIME_RE.search(ln)]
-                print(f"[Paribu debug] {cinema_display} saat içeren satırlar:", time_lines[:15])
-                if not time_lines:
-                    print(f"[Paribu debug] {cinema_display} son 15 satır:", lines[-15:])
+            found.extend(cinema_items)
     except Exception as e:
         print(f"[Paribu Cineverse uyarı] Sayfa okunamadı: {e}")
     finally:
