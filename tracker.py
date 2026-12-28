@@ -219,12 +219,14 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
         page.wait_for_timeout(4000)
 
         body_text = page.locator("body").inner_text()
+        print("[Paribu debug] title:", page.title())
+        print("[Paribu debug] snippet:", repr(body_text[:400]))
+
         lines = [line.strip() for line in body_text.splitlines() if line.strip()]
 
         for target in targets:
             source = target["source"]
             cinema_display = target["cinema"]
-            # "Paribu Cineverse Akasya" -> "akasya", "Hilltown Küçükyalı" -> "hilltown"
             short_key = (
                 cinema_display.lower()
                 .replace("paribu cineverse", "")
