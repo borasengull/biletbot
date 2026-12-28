@@ -1,0 +1,48 @@
+name: Dune Marmara Forum IMAX Monitor
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run session tracker
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FILM_URL: "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+          TARGET_CINEMA: "Marmara Forum"
+          SEEN_FILE: "seen_sessions.json"
+        run: python tracker.py
+
+      - name: Commit updated seen sessions
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add seen_sessions.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Update seen IMAX sessions"
+            git push
+          fi
