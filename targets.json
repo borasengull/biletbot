@@ -1,0 +1,20 @@
+[
+  {
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "format": "IMAX",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  }
+]
