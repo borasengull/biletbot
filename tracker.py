@@ -205,6 +205,37 @@ def fetch_worldcinezone(browser, target: dict) -> list[dict]:
     return found
 
 
+def dismiss_cookie_banner(page) -> None:
+    selectors = [
+        "button:has-text('Tümüne izin ver')",
+        "button:has-text('Seçime izin ver')",
+        "#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll",
+        "#onetrust-accept-btn-handler",
+    ]
+    for sel in selectors:
+        try:
+            loc = page.locator(sel).first
+            if loc.is_visible(timeout=1500):
+                loc.click(timeout=2500)
+                page.wait_for_timeout(1200)
+                break
+        except Exception:
+            continue
+
+    # Çerez katmanı kapanmazsa DOM'dan gizle
+    try:
+        page.evaluate(
+            """() => {
+                for (const id of ['CybotCookiebotDialog', 'CybotCookiebotDialogBodyUnderlay']) {
+                    const el = document.getElementById(id);
+                    if (el) el.remove();
+                }
+            }"""
+        )
+    except Exception:
+        pass
+
+
 def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
     """Paribu Cineverse biletleme sayfasından verilen salonların IMAX seanslarını arar."""
     found = []
@@ -216,12 +247,11 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
     page = browser.new_page(viewport={"width": 1366, "height": 900})
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        page.wait_for_timeout(3000)
+        dismiss_cookie_banner(page)
         page.wait_for_timeout(4000)
 
         body_text = page.locator("body").inner_text()
-        print("[Paribu debug] title:", page.title())
-        print("[Paribu debug] snippet:", repr(body_text[:400]))
-
         lines = [line.strip() for line in body_text.splitlines() if line.strip()]
 
         for target in targets:
@@ -262,6 +292,15 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
                                     "url": url,
                                 }
                             )
+
+        if not found:
+            matched_lines = [
+                ln for ln in lines
+                if any(k in ln.lower() for k in ("akasya", "hilltown", "imax", "seans"))
+            ]
+            print(f"[Paribu debug] eşleşen satır sayısı: {len(matched_lines)}")
+            if matched_lines:
+                print("[Paribu debug] örnek satırlar:", matched_lines[:15])
     except Exception as e:
         print(f"[Paribu Cineverse uyarı] Sayfa okunamadı: {e}")
     finally:
