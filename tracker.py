@@ -222,7 +222,6 @@ def dismiss_cookie_banner(page) -> None:
         except Exception:
             continue
 
-    # Çerez katmanı kapanmazsa DOM'dan gizle
     try:
         page.evaluate(
             """() => {
@@ -237,7 +236,7 @@ def dismiss_cookie_banner(page) -> None:
 
 
 def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
-    """Paribu Cineverse biletleme sayfasından verilen salonların IMAX seanslarını arar."""
+    """Paribu Cineverse biletleme sayfasında salon seçip IMAX seanslarını okur."""
     found = []
     seen_keys = set()
     if not targets:
@@ -249,58 +248,80 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
         page.goto(url, wait_until="domcontentloaded", timeout=45000)
         page.wait_for_timeout(3000)
         dismiss_cookie_banner(page)
-        page.wait_for_timeout(4000)
-
-        body_text = page.locator("body").inner_text()
-        lines = [line.strip() for line in body_text.splitlines() if line.strip()]
+        page.wait_for_timeout(2500)
 
         for target in targets:
             source = target["source"]
             cinema_display = target["cinema"]
-            short_key = (
-                cinema_display.lower()
-                .replace("paribu cineverse", "")
-                .strip()
-                .split()[0]
-            )
             target_format = target.get("format", "IMAX").lower()
 
-            in_target = False
-            for i, line in enumerate(lines):
-                low = line.lower()
-                if short_key in low and len(line) <= 80:
-                    in_target = True
-                    continue
-                elif "paribu cineverse" in low and short_key not in low and len(line) <= 80:
-                    in_target = False
+            clicked = False
+            candidates = page.get_by_text(cinema_display, exact=False)
+            count = candidates.count()
+            for idx in range(min(count, 8)):
+                el = candidates.nth(idx)
+                try:
+                    if el.is_visible(timeout=1000):
+                        el.scroll_into_view_if_needed(timeout=1500)
+                        el.click(timeout=2500)
+                        page.wait_for_timeout(2500)
+                        clicked = True
+                        break
+                except Exception:
                     continue
 
-                if in_target and TIME_RE.fullmatch(line):
-                    context = " ".join(lines[max(0, i - 2) : i + 3])
-                    if target_format in context.lower():
-                        sid = make_session_id(source, cinema_display, "güncel", line, context)
-                        if sid not in seen_keys:
-                            seen_keys.add(sid)
-                            found.append(
-                                {
-                                    "id": sid,
-                                    "source": source,
-                                    "cinema": cinema_display,
-                                    "day": "Güncel Liste",
-                                    "time": line,
-                                    "format": context,
-                                    "url": url,
-                                }
-                            )
+            print(f"[Paribu] {cinema_display} seçildi mi: {clicked}")
 
-        if not found:
-            matched_lines = [
-                ln for ln in lines
-                if any(k in ln.lower() for k in ("akasya", "hilltown", "imax", "seans"))
-            ]
-            print(f"[Paribu debug] eşleşen satır sayısı: {len(matched_lines)}")
-            if matched_lines:
-                print("[Paribu debug] örnek satırlar:", matched_lines[:15])
+            body_text = page.locator("body").inner_text()
+            lines = [line.strip() for line in body_text.splitlines() if line.strip()]
+
+            # Tarih sekmeleri varsa ilk birkaçını da gez
+            day_tabs = []
+            for loc in page.locator("button, [role='tab'], div, span").all():
+                try:
+                    txt = (loc.inner_text() or "").strip()
+                    if (
+                        len(txt) <= 24
+                        and re.search(
+                            r"\b(Bugün|Yarın|\d{1,2}\s+(Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara))\b",
+                            txt,
+                            re.I,
+                        )
+                        and loc.is_visible(timeout=400)
+                    ):
+                        day_tabs.append((txt, loc))
+                except Exception:
+                    continue
+
+            snapshots = [("aktif", lines)]
+            for label, loc in day_tabs[:5]:
+                try:
+                    loc.click(timeout=1800)
+                    page.wait_for_timeout(1200)
+                    snap_lines = [ln.strip() for ln in page.locator("body").inner_text().splitlines() if ln.strip()]
+                    snapshots.append((label.replace("\n", " "), snap_lines))
+                except Exception:
+                    continue
+
+            for day_label, snap_lines in snapshots:
+                for i, line in enumerate(snap_lines):
+                    if TIME_RE.fullmatch(line):
+                        context = " ".join(snap_lines[max(0, i - 2) : i + 3])
+                        if target_format in context.lower() or "salon" in context.lower():
+                            sid = make_session_id(source, cinema_display, day_label, line, context)
+                            if sid not in seen_keys:
+                                seen_keys.add(sid)
+                                found.append(
+                                    {
+                                        "id": sid,
+                                        "source": source,
+                                        "cinema": cinema_display,
+                                        "day": day_label,
+                                        "time": line,
+                                        "format": context,
+                                        "url": url,
+                                    }
+                                )
     except Exception as e:
         print(f"[Paribu Cineverse uyarı] Sayfa okunamadı: {e}")
     finally:
