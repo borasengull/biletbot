@@ -385,5 +385,230 @@
     "time": "21:00",
     "format": "IMAX ALTY",
     "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "64991f43acd1538b",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "28 Aralık Pazartesi",
+    "time": "21:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "f627b61aad8edaa4",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "28 Aralık Pazartesi",
+    "time": "00:50",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "f612186d54ee642e",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "29 Aralık Salı",
+    "time": "11:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "cd65941dbc8bd60e",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "29 Aralık Salı",
+    "time": "14:50",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "80b70042b40873b6",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "29 Aralık Salı",
+    "time": "18:10",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "9982516356e3789f",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "29 Aralık Salı",
+    "time": "21:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "24fbe996956dd1f7",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "29 Aralık Salı",
+    "time": "00:50",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "c83e9ce391952f94",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "30 Aralık Çarşamba",
+    "time": "11:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "95db0085b9267b27",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "30 Aralık Çarşamba",
+    "time": "14:50",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "b1a787094a49de0d",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "30 Aralık Çarşamba",
+    "time": "18:10",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "22abe15f407003d9",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "30 Aralık Çarşamba",
+    "time": "21:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "2fb4e52e49e7dada",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "31 Aralık Perşembe",
+    "time": "11:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "cd7b396fc54a4372",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "31 Aralık Perşembe",
+    "time": "14:15",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "2bff4467dc94b0f5",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "31 Aralık Perşembe",
+    "time": "17:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "47edec8ba4ab6e55",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "29 Aralık Salı",
+    "time": "11:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "6c38fe874e8d515a",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "29 Aralık Salı",
+    "time": "14:20",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "0874a08683cc4120",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "29 Aralık Salı",
+    "time": "17:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "9dfc6e68ccd361af",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "29 Aralık Salı",
+    "time": "21:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "45c09f0eca903a97",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "30 Aralık Çarşamba",
+    "time": "11:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "246ca1c906165cdb",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "30 Aralık Çarşamba",
+    "time": "14:20",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "2427b5adce6e9432",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "30 Aralık Çarşamba",
+    "time": "17:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "2825ab5a0132c86c",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "30 Aralık Çarşamba",
+    "time": "21:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "1cbf973c59459612",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "31 Aralık Perşembe",
+    "time": "11:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "4d771dfa7a9f77f2",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "31 Aralık Perşembe",
+    "time": "14:20",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "8ac9c0d9697ad5f6",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "31 Aralık Perşembe",
+    "time": "17:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
   }
 ]
