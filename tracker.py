@@ -274,7 +274,7 @@ def extract_imax_from_right_panel(
     page, source: str, cinema_display: str, day_label: str, url: str, target_format: str, seen_keys: set
 ) -> list[dict]:
     items = []
-    panel_text = page.evaluate(
+    panel_data = page.evaluate(
         """() => {
             const candidates = Array.from(document.querySelectorAll('div, section, aside'));
             let best = null;
@@ -282,24 +282,29 @@ def extract_imax_from_right_panel(
             for (const el of candidates) {
                 const t = (el.innerText || '').trim();
                 const r = el.getBoundingClientRect();
-                if (r.x > 650 && t.includes('Tarih ve Seans Seçimi') && t.length < bestLen) {
+                if (r.x > 550 && t.includes('Tarih ve Seans Seçimi') && t.length < bestLen) {
                     best = el;
                     bestLen = t.length;
                 }
             }
-            if (best) return best.innerText || '';
+            if (best) {
+                return { text: best.innerText || '', matched_panel: true };
+            }
 
             const rightBlocks = candidates
                 .filter((el) => {
                     const r = el.getBoundingClientRect();
-                    return r.x > 750 && r.width > 150 && r.height > 120;
+                    return r.x > 650 && r.width > 140 && r.height > 100;
                 })
                 .map((el) => (el.innerText || '').trim())
                 .filter(Boolean);
-            return rightBlocks.sort((a, b) => a.length - b.length)[0] || (document.body.innerText || '');
+            const chosen = rightBlocks.sort((a, b) => a.length - b.length)[0] || (document.body.innerText || '');
+            return { text: chosen, matched_panel: false };
         }"""
     )
 
+    panel_text = panel_data.get("text", "")
+    matched_panel = panel_data.get("matched_panel", False)
     lines = [ln.strip() for ln in panel_text.splitlines() if ln.strip()]
     current_format = ""
     has_any_imax_in_panel = any(target_format in ln.lower() for ln in lines)
@@ -309,7 +314,11 @@ def extract_imax_from_right_panel(
         if "IMAX" in up and len(line) <= 60:
             current_format = line
             continue
-        if re.search(r"\b(2D|3D|GOLD CLASS|4DX|SCREENX|STARIUM|D-BOX|MPX|KYTECH)\b", up) and "IMAX" not in up and len(line) <= 60:
+        if (
+            re.search(r"\b(2D|3D|GOLD CLASS|4DX|SCREENX|STARIUM|D-BOX|MPX|KYTECH)\b", up)
+            and "IMAX" not in up
+            and len(line) <= 60
+        ):
             current_format = line
             continue
 
@@ -320,6 +329,7 @@ def extract_imax_from_right_panel(
                 target_format in current_format.lower()
                 or target_format in line.lower()
                 or (not current_format and has_any_imax_in_panel and target_format in neighbor)
+                or (matched_panel and not current_format and not has_any_imax_in_panel)
             )
             if is_imax:
                 sid = make_session_id(source, cinema_display, day_label, t_str, current_format or "IMAX")
@@ -337,8 +347,9 @@ def extract_imax_from_right_panel(
                         }
                     )
 
-    if not items and has_any_imax_in_panel:
-        print(f"[Paribu debug] {cinema_display} ({day_label}) panel özeti:", lines[:25])
+    if not items and day_label == "Aktif Gün":
+        sample = [ln for ln in lines if "seans" in ln.lower() or "imax" in ln.lower() or ":" in ln][:12]
+        print(f"[Paribu debug] {cinema_display} panel_matched={matched_panel} sample={sample}")
 
     return items
 
