@@ -271,11 +271,15 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
                     continue
 
             print(f"[Paribu] {cinema_display} seçildi mi: {clicked}")
+            after_lines = [ln.strip() for ln in page.locator("body").inner_text().splitlines() if ln.strip()]
+            print(
+                f"[Paribu debug] {cinema_display} lines:",
+                [x for x in after_lines if "seans" in x.lower() or "imax" in x.lower() or ":" in x][:8],
+            )
 
             body_text = page.locator("body").inner_text()
             lines = [line.strip() for line in body_text.splitlines() if line.strip()]
 
-            # Tarih sekmeleri varsa ilk birkaçını da gez
             day_tabs = []
             for loc in page.locator("button, [role='tab'], div, span").all():
                 try:
