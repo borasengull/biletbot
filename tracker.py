@@ -7,18 +7,14 @@ import urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-URL = os.environ.get(
-    "FILM_URL",
-    "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc",
-)
-TARGET_CINEMA = os.environ.get("TARGET_CINEMA", "Marmara Forum").lower()
+TARGETS_FILE = Path(os.environ.get("TARGETS_FILE", "targets.json"))
 SEEN_FILE = Path(os.environ.get("SEEN_FILE", "seen_sessions.json"))
 BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
 TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):[0-5]\d\b")
 
-OTHER_CINEMAS = (
+WCZ_OTHER_CINEMAS = (
     "gordion",
     "forum istanbul",
     "fişekhane",
@@ -52,10 +48,15 @@ def send_telegram(text: str) -> None:
         resp.read()
 
 
-def is_cinema_header(low: str) -> str | None:
-    if TARGET_CINEMA in low and ("world cinezone" in low or "bakırköy" in low or len(low) < 60):
+def make_session_id(source: str, cinema: str, day: str, time_str: str, fmt: str) -> str:
+    raw_id = f"{source}|{cinema.lower()}|{day.lower()}|{time_str}|{fmt.lower()}"
+    return hashlib.sha256(raw_id.encode("utf-8")).hexdigest()[:16]
+
+
+def wcz_is_cinema_header(low: str, target_cinema: str) -> str | None:
+    if target_cinema in low and ("world cinezone" in low or "bakırköy" in low or len(low) < 60):
         return "target"
-    for name in OTHER_CINEMAS:
+    for name in WCZ_OTHER_CINEMAS:
         if name in low and ("world cinezone" in low or len(low) < 60):
             return "other"
     if (
@@ -67,7 +68,7 @@ def is_cinema_header(low: str) -> str | None:
     return None
 
 
-def extract_target_block_text(body_text: str) -> tuple[str, list[dict]]:
+def wcz_extract_target_block(body_text: str, target_cinema: str, target_format: str) -> tuple[str, list[dict]]:
     lines = [line.strip() for line in body_text.splitlines() if line.strip()]
     in_target = False
     current_cinema = ""
@@ -76,7 +77,7 @@ def extract_target_block_text(body_text: str) -> tuple[str, list[dict]]:
 
     for i, line in enumerate(lines):
         low = line.lower()
-        header_type = is_cinema_header(low)
+        header_type = wcz_is_cinema_header(low, target_cinema)
 
         if header_type == "target":
             current_cinema = line
@@ -92,29 +93,32 @@ def extract_target_block_text(body_text: str) -> tuple[str, list[dict]]:
             captured_lines.append(line)
             if TIME_RE.fullmatch(line):
                 context = " ".join(lines[i + 1 : i + 4])
-                if any(k in low for k in OTHER_CINEMAS) or any(k in context.lower() for k in OTHER_CINEMAS):
+                if any(k in low for k in WCZ_OTHER_CINEMAS) or any(k in context.lower() for k in WCZ_OTHER_CINEMAS):
                     continue
-                if "imax" in context.lower() or "imax" in current_cinema.lower():
+                if target_format in context.lower() or target_format in current_cinema.lower():
                     sessions.append({"time": line, "format": context})
 
     return "\n".join(captured_lines), sessions
 
 
-def collect_sessions() -> list[dict]:
+def fetch_worldcinezone(browser, target: dict) -> list[dict]:
     found = []
     seen_keys = set()
+    source = target["source"]
+    cinema_display = target["cinema"]
+    target_cinema = cinema_display.lower()
+    target_format = target.get("format", "IMAX").lower()
+    url = target["url"]
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 1366, "height": 900})
-        page.goto(URL, wait_until="networkidle", timeout=45000)
+    page = browser.new_page(viewport={"width": 1366, "height": 900})
+    try:
+        page.goto(url, wait_until="networkidle", timeout=45000)
         page.wait_for_timeout(1500)
 
-        # Salon filtresinden Marmara Forum'u seçmeyi dene
         for selector in [
-            "button:has-text('Marmara Forum')",
-            "a:has-text('Marmara Forum')",
-            "[role='tab']:has-text('Marmara Forum')",
+            f"button:has-text('{cinema_display}')",
+            f"a:has-text('{cinema_display}')",
+            f"[role='tab']:has-text('{cinema_display}')",
         ]:
             try:
                 loc = page.locator(selector).first
@@ -146,26 +150,24 @@ def collect_sessions() -> list[dict]:
             low_block = block_text.lower()
             if not raw_sessions or any(m in low_block for m in EMPTY_MARKERS):
                 return
-
-            # Sekme bazlı saat+format imzası (gün etiketi dahil değil, kopya tespiti için)
-            signature = "|".join(f"{s['time']}@{s['format']}" for s in raw_sessions)
             for s in raw_sessions:
-                raw_id = f"{TARGET_CINEMA}|{label_hint}|{s['time']}|{s['format']}"
-                sid = hashlib.sha256(raw_id.encode("utf-8")).hexdigest()[:16]
+                sid = make_session_id(source, cinema_display, label_hint, s["time"], s["format"])
                 if sid not in seen_keys:
                     seen_keys.add(sid)
                     found.append(
                         {
                             "id": sid,
+                            "source": source,
+                            "cinema": cinema_display,
                             "day": label_hint,
                             "time": s["time"],
                             "format": s["format"],
-                            "sig": signature,
+                            "url": url,
                         }
                     )
 
         initial_body = page.locator("body").inner_text()
-        prev_block, initial_sessions = extract_target_block_text(initial_body)
+        prev_block, initial_sessions = wcz_extract_target_block(initial_body, target_cinema, target_format)
         record_view("aktif-sekme", prev_block, initial_sessions)
         prev_sig = "|".join(f"{s['time']}@{s['format']}" for s in initial_sessions)
 
@@ -174,15 +176,13 @@ def collect_sessions() -> list[dict]:
                 label = (tab.inner_text() or "").strip().replace("\n", " ")
                 tab.click(timeout=3000)
 
-                # İçeriğin gerçekten değişip değişmediğini kısa aralıklarla kontrol et
                 changed = False
                 curr_block = ""
                 curr_sessions = []
                 for _ in range(6):
                     page.wait_for_timeout(500)
                     body_now = page.locator("body").inner_text()
-                    curr_block, curr_sessions = extract_target_block_text(body_now)
-                    curr_sig = "|".join(f"{s['time']}@{s['format']}" for s in curr_sessions)
+                    curr_block, curr_sessions = wcz_extract_target_block(body_now, target_cinema, target_format)
                     if curr_block != prev_block:
                         changed = True
                         break
@@ -190,7 +190,6 @@ def collect_sessions() -> list[dict]:
                 if not changed:
                     continue
 
-                # Önceki sekmenin birebir aynı seans listesi yeni güne kopyalanmışsa atla
                 curr_sig = "|".join(f"{s['time']}@{s['format']}" for s in curr_sessions)
                 if curr_sig and curr_sig == prev_sig and label.lower() not in ("bugün", "aktif-sekme"):
                     continue
@@ -200,35 +199,124 @@ def collect_sessions() -> list[dict]:
                 record_view(label, curr_block, curr_sessions)
             except Exception:
                 continue
+    finally:
+        page.close()
 
-        browser.close()
+    return found
+
+
+def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
+    """Paribu Cineverse biletleme sayfasından verilen salonların IMAX seanslarını arar."""
+    found = []
+    seen_keys = set()
+    if not targets:
+        return found
+
+    url = targets[0]["url"]
+    page = browser.new_page(viewport={"width": 1366, "height": 900})
+    try:
+        page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        page.wait_for_timeout(4000)
+
+        body_text = page.locator("body").inner_text()
+        lines = [line.strip() for line in body_text.splitlines() if line.strip()]
+
+        for target in targets:
+            source = target["source"]
+            cinema_display = target["cinema"]
+            # "Paribu Cineverse Akasya" -> "akasya", "Hilltown Küçükyalı" -> "hilltown"
+            short_key = (
+                cinema_display.lower()
+                .replace("paribu cineverse", "")
+                .strip()
+                .split()[0]
+            )
+            target_format = target.get("format", "IMAX").lower()
+
+            in_target = False
+            for i, line in enumerate(lines):
+                low = line.lower()
+                if short_key in low and len(line) <= 80:
+                    in_target = True
+                    continue
+                elif "paribu cineverse" in low and short_key not in low and len(line) <= 80:
+                    in_target = False
+                    continue
+
+                if in_target and TIME_RE.fullmatch(line):
+                    context = " ".join(lines[max(0, i - 2) : i + 3])
+                    if target_format in context.lower():
+                        sid = make_session_id(source, cinema_display, "güncel", line, context)
+                        if sid not in seen_keys:
+                            seen_keys.add(sid)
+                            found.append(
+                                {
+                                    "id": sid,
+                                    "source": source,
+                                    "cinema": cinema_display,
+                                    "day": "Güncel Liste",
+                                    "time": line,
+                                    "format": context,
+                                    "url": url,
+                                }
+                            )
+    except Exception as e:
+        print(f"[Paribu Cineverse uyarı] Sayfa okunamadı: {e}")
+    finally:
+        page.close()
 
     return found
 
 
 def main() -> None:
+    if not TARGETS_FILE.exists():
+        raise FileNotFoundError(f"Hedef dosyası bulunamadı: {TARGETS_FILE}")
+
+    targets = json.loads(TARGETS_FILE.read_text(encoding="utf-8"))
     seen = json.loads(SEEN_FILE.read_text(encoding="utf-8")) if SEEN_FILE.exists() else []
     seen_ids = {item["id"] if isinstance(item, dict) else item for item in seen}
 
-    current = collect_sessions()
+    current = []
+    wcz_targets = [t for t in targets if t.get("source") == "worldcinezone"]
+    paribu_targets = [t for t in targets if t.get("source") == "paribu_cineverse"]
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        for t in wcz_targets:
+            try:
+                res = fetch_worldcinezone(browser, t)
+                print(f"[WCZ] {t['cinema']}: {len(res)} seans bulundu.")
+                current.extend(res)
+            except Exception as e:
+                print(f"[WCZ hata] {t['cinema']}: {e}")
+
+        if paribu_targets:
+            res_p = fetch_paribu_cineverse(browser, paribu_targets)
+            print(f"[Paribu] Toplam {len(res_p)} seans bulundu.")
+            current.extend(res_p)
+
+        browser.close()
+
     new_items = [item for item in current if item["id"] not in seen_ids]
 
-    if not seen_ids and current:
-        lines_msg = [f"• {x['day']} — <b>{x['time']}</b> ({x['format']})" for x in current[:20]]
-        send_telegram(
-            "🎬 <b>Takip Başladı</b>\n"
-            "Dune: Çöl Gezegeni Bölüm Üç — Marmara Forum IMAX\n\n"
-            + "\n".join(lines_msg)
-        )
-    elif new_items:
-        lines_msg = [f"• {x['day']} — <b>{x['time']}</b> ({x['format']})" for x in new_items]
-        msg = (
-            "🚨 <b>Yeni IMAX Seansı Açıldı!</b>\n"
-            "Dune: Çöl Gezegeni Bölüm Üç — Marmara Forum IMAX\n\n"
-            + "\n".join(lines_msg)
-            + f'\n\n<a href="{URL}">Bilet / Seans Sayfası</a>'
-        )
-        send_telegram(msg)
+    if new_items:
+        grouped: dict[str, list[dict]] = {}
+        for item in new_items:
+            key = f"{item['cinema']}"
+            grouped.setdefault(key, []).append(item)
+
+        blocks = []
+        for cinema_name, items in grouped.items():
+            lines_msg = [f"• {x['day']} — <b>{x['time']}</b> ({x['format']})" for x in items[:15]]
+            link = items[0]["url"]
+            blocks.append(
+                f"🎬 <b>{cinema_name}</b>\n"
+                + "\n".join(lines_msg)
+                + f'\n<a href="{link}">Bilet / Seans Sayfası</a>'
+            )
+
+        header = "🚨 <b>Yeni IMAX Seansı Açıldı!</b>" if seen_ids else "🎬 <b>Çoklu Takip Güncellendi</b>"
+        send_telegram(header + "\n\n" + "\n\n".join(blocks))
 
     merged = {(x["id"] if isinstance(x, dict) else x): x for x in seen}
     for item in current:
