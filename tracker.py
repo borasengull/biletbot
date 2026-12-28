@@ -277,28 +277,42 @@ def extract_imax_from_right_panel(
     panel_data = page.evaluate(
         """() => {
             const candidates = Array.from(document.querySelectorAll('div, section, aside'));
-            let best = null;
-            let bestLen = Infinity;
+            let headerEl = null;
             for (const el of candidates) {
                 const t = (el.innerText || '').trim();
                 const r = el.getBoundingClientRect();
-                if (r.x > 550 && t.includes('Tarih ve Seans Seçimi') && t.length < bestLen) {
-                    best = el;
-                    bestLen = t.length;
+                if (r.x > 650 && t === 'Tarih ve Seans Seçimi') {
+                    headerEl = el;
+                    break;
                 }
             }
-            if (best) {
-                return { text: best.innerText || '', matched_panel: true };
+
+            let container = null;
+            if (headerEl) {
+                let p = headerEl.parentElement;
+                for (let i = 0; i < 6 && p; i++) {
+                    const r = p.getBoundingClientRect();
+                    const t = (p.innerText || '').trim();
+                    if (r.width > 220 && r.height > 200 && t.length > 80 && t.length < 4000) {
+                        container = p;
+                        break;
+                    }
+                    p = p.parentElement;
+                }
+            }
+
+            if (container) {
+                return { text: container.innerText || '', matched_panel: true };
             }
 
             const rightBlocks = candidates
                 .filter((el) => {
                     const r = el.getBoundingClientRect();
-                    return r.x > 650 && r.width > 140 && r.height > 100;
+                    const t = (el.innerText || '').trim();
+                    return r.x > 750 && r.width > 200 && r.height > 200 && t.length > 80 && t.length < 4000;
                 })
-                .map((el) => (el.innerText || '').trim())
-                .filter(Boolean);
-            const chosen = rightBlocks.sort((a, b) => a.length - b.length)[0] || (document.body.innerText || '');
+                .map((el) => (el.innerText || '').trim());
+            const chosen = rightBlocks.sort((a, b) => a.length - b.length)[0] || '';
             return { text: chosen, matched_panel: false };
         }"""
     )
@@ -329,7 +343,6 @@ def extract_imax_from_right_panel(
                 target_format in current_format.lower()
                 or target_format in line.lower()
                 or (not current_format and has_any_imax_in_panel and target_format in neighbor)
-                or (matched_panel and not current_format and not has_any_imax_in_panel)
             )
             if is_imax:
                 sid = make_session_id(source, cinema_display, day_label, t_str, current_format or "IMAX")
@@ -352,6 +365,30 @@ def extract_imax_from_right_panel(
         print(f"[Paribu debug] {cinema_display} panel_matched={matched_panel} sample={sample}")
 
     return items
+
+
+def click_right_day_tab(page, day_txt: str) -> bool:
+    clicked = page.evaluate(
+        """(targetDay) => {
+            const norm = targetDay.replace(/\\s+/g, ' ').trim().toLowerCase();
+            const els = Array.from(document.querySelectorAll('button, div, span'));
+            for (const el of els) {
+                const txt = (el.innerText || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+                if (txt !== norm) continue;
+                const r = el.getBoundingClientRect();
+                if (r.x > 700 && r.width > 40 && r.height > 25) {
+                    el.scrollIntoView({ block: 'center' });
+                    el.click();
+                    return true;
+                }
+            }
+            return false;
+        }""",
+        day_txt,
+    )
+    if clicked:
+        page.wait_for_timeout(1200)
+    return bool(clicked)
 
 
 def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
@@ -406,18 +443,12 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
             )
 
             for day_txt in day_buttons:
-                try:
-                    loc = page.get_by_text(day_txt, exact=False).last
-                    if loc.is_visible(timeout=800):
-                        loc.click(timeout=1500)
-                        page.wait_for_timeout(1200)
-                        cinema_items.extend(
-                            extract_imax_from_right_panel(
-                                page, source, cinema_display, day_txt, url, target_format, seen_keys
-                            )
+                if click_right_day_tab(page, day_txt):
+                    cinema_items.extend(
+                        extract_imax_from_right_panel(
+                            page, source, cinema_display, day_txt, url, target_format, seen_keys
                         )
-                except Exception:
-                    continue
+                    )
 
             print(
                 f"[Paribu] {cinema_display} -> film: {film_clicked} | salon: {cinema_clicked} | "
