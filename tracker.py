@@ -270,11 +270,8 @@ def click_card_by_text(page, needle: str, wait_ms: int = 2000) -> bool:
     return bool(clicked)
 
 
-def extract_imax_from_right_panel(
-    page, source: str, cinema_display: str, day_label: str, url: str, target_format: str, seen_keys: set
-) -> list[dict]:
-    items = []
-    panel_data = page.evaluate(
+def get_right_panel_container_and_days(page) -> tuple[str, list[dict]]:
+    return page.evaluate(
         """() => {
             const candidates = Array.from(document.querySelectorAll('div, section, aside'));
             let headerEl = null;
@@ -293,7 +290,7 @@ def extract_imax_from_right_panel(
                 for (let i = 0; i < 6 && p; i++) {
                     const r = p.getBoundingClientRect();
                     const t = (p.innerText || '').trim();
-                    if (r.width > 220 && r.height > 200 && t.length > 80 && t.length < 4000) {
+                    if (r.width > 220 && r.height > 200 && t.length > 80 && t.length < 5000) {
                         container = p;
                         break;
                     }
@@ -306,75 +303,162 @@ def extract_imax_from_right_panel(
                     .filter((el) => {
                         const r = el.getBoundingClientRect();
                         const t = (el.innerText || '').trim();
-                        return r.x > 750 && r.width > 200 && r.height > 200 && t.length > 80 && t.length < 4000;
+                        return r.x > 750 && r.width > 200 && r.height > 200 && t.length > 80 && t.length < 5000;
                     })
                     .sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
                 container = rightBlocks[0] || null;
             }
 
-            if (!container) return { entries: [], panelHasImax: false };
+            if (!container) return ['', []];
 
-            const mediaMeta = Array.from(container.querySelectorAll('img, svg, [aria-label], [title]')).map((m) => {
-                const alt = m.getAttribute('alt') || '';
-                const aria = m.getAttribute('aria-label') || '';
-                const title = m.getAttribute('title') || '';
-                const src = m.getAttribute('src') || '';
-                const cls = typeof m.className === 'string' ? m.className : '';
-                return `${alt} ${aria} ${title} ${src} ${cls}`.toLowerCase();
-            });
-            const panelHasImax = mediaMeta.some((s) => s.includes('imax')) || (container.innerText || '').toLowerCase().includes('imax');
+            const cr = container.getBoundingClientRect();
+            const dayPattern = /^\\d{1,2}\\s+(Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara|Aralık)(\\s+(Pzt|Sal|Çar|Per|Cum|Cmt|Paz|Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi|Pazar))?$/i;
+            const days = [];
+            const seenLabels = new Set();
 
-            const timeRegex = /\\b([01]?\\d|2[0-3]):[0-5]\\d\\b/;
-            const entries = [];
-            const timeEls = Array.from(container.querySelectorAll('button, a, span, div')).filter((el) => {
-                if (el.children.length > 1) return false;
+            const els = Array.from(container.querySelectorAll('button, div, a, label'));
+            for (const el of els) {
+                const txt = (el.innerText || '').trim().replace(/\\s+/g, ' ');
+                if (!dayPattern.test(txt)) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width < 45 || r.width > 220 || r.height < 30 || r.height > 140) continue;
+                if (r.top - cr.top > 260) continue;
+                // En dar (yaprak) tarih kutusunu al
+                const hasChildDay = Array.from(el.querySelectorAll('*')).some((ch) => {
+                    const ct = (ch.innerText || '').trim().replace(/\\s+/g, ' ');
+                    return ct === txt && ch !== el;
+                });
+                if (hasChildDay) continue;
+                if (!seenLabels.has(txt)) {
+                    seenLabels.add(txt);
+                    days.push({ label: txt, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+                }
+            }
+            days.sort((a, b) => a.x - b.x);
+            return [container.innerText || '', days];
+        }"""
+    )
+
+
+def extract_imax_from_right_panel(
+    page, source: str, cinema_display: str, day_label: str, url: str, target_format: str, seen_keys: set
+) -> list[dict]:
+    items = []
+    panel_data = page.evaluate(
+        """(targetFmt) => {
+            const candidates = Array.from(document.querySelectorAll('div, section, aside'));
+            let headerEl = null;
+            for (const el of candidates) {
                 const t = (el.innerText || '').trim();
-                return /^([01]?\\d|2[0-3]):[0-5]\\d$/.test(t);
-            });
+                const r = el.getBoundingClientRect();
+                if (r.x > 650 && t === 'Tarih ve Seans Seçimi') {
+                    headerEl = el;
+                    break;
+                }
+            }
 
-            for (const el of timeEls) {
-                const t = (el.innerText || '').trim();
-                let fmt = '';
-                let p = el.parentElement;
-                for (let i = 0; i < 6 && p && p !== container.parentElement; i++) {
-                    const pText = (p.innerText || '').toLowerCase();
-                    const pMeta = Array.from(p.querySelectorAll('img, svg, [aria-label], [title]')).map((m) =>
-                        `${m.getAttribute('alt') || ''} ${m.getAttribute('aria-label') || ''} ${m.getAttribute('title') || ''} ${m.getAttribute('src') || ''}`.toLowerCase()
-                    );
-                    if (pText.includes('imax') || pMeta.some((s) => s.includes('imax'))) {
-                        fmt = pText.includes('alty') ? 'IMAX ALTY' : 'IMAX';
+            let container = null;
+            if (headerEl) {
+                let p = headerEl.parentElement;
+                for (let i = 0; i < 6 && p; i++) {
+                    const r = p.getBoundingClientRect();
+                    const t = (p.innerText || '').trim();
+                    if (r.width > 220 && r.height > 200 && t.length > 80 && t.length < 5000) {
+                        container = p;
                         break;
                     }
                     p = p.parentElement;
                 }
-                entries.push({ time: t, fmt });
             }
+            if (!container) return [];
 
-            if (!entries.length && timeRegex.test(container.innerText || '')) {
-                for (const line of (container.innerText || '').splitlines()) {
-                    const m = line.match(timeRegex);
-                    if (m) {
-                        entries.push({ time: m[0], fmt: panelHasImax ? 'IMAX' : '' });
-                    }
+            const cr = container.getBoundingClientRect();
+            const fmtRegex = /\\b(IMAX|GOLD\\s*CLASS|4DX|SCREENX|STARIUM|D-BOX|MPX|KYTECH|2D|3D)\\b/i;
+
+            // Format başlıklarının dikey konumlarını topla
+            const formatMarkers = [];
+            const allEls = Array.from(container.querySelectorAll('div, span, p, img, svg, [aria-label], [title]'));
+            for (const el of allEls) {
+                const r = el.getBoundingClientRect();
+                if (r.height === 0 || r.width === 0) continue;
+                const meta = [
+                    el.innerText || '',
+                    el.getAttribute('alt') || '',
+                    el.getAttribute('aria-label') || '',
+                    el.getAttribute('title') || '',
+                    el.getAttribute('src') || '',
+                ].join(' ').replace(/\\s+/g, ' ').trim();
+                if (!meta || meta.length > 120) continue;
+                const m = meta.match(fmtRegex);
+                if (m) {
+                    const fmtName = m[1].toUpperCase().replace(/\\s+/g, ' ');
+                    const alty = /ALTY/i.test(meta) ? ' ALTY' : '';
+                    formatMarkers.push({
+                        top: r.top,
+                        bottom: r.bottom,
+                        fmt: `${fmtName}${alty}`.trim(),
+                    });
                 }
             }
 
-            return { entries, panelHasImax };
-        }"""
+            const entries = [];
+            const timeEls = Array.from(container.querySelectorAll('button, a, span, div')).filter((el) => {
+                if (el.children.length > 1) return false;
+                const t = (el.innerText || '').trim();
+                if (!/^([01]?\\d|2[0-3]):[0-5]\\d$/.test(t)) return false;
+                const r = el.getBoundingClientRect();
+                return r.top - cr.top > 110;
+            });
+
+            for (const el of timeEls) {
+                const t = (el.innerText || '').trim();
+                const r = el.getBoundingClientRect();
+                const cy = r.top + r.height / 2;
+
+                // Bu saatin üstünde kalan en yakın format başlığını bul
+                let bestFmt = '';
+                let bestDist = Infinity;
+                for (const fm of formatMarkers) {
+                    if (fm.top <= cy + 8) {
+                        const dist = cy - fm.top;
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            bestFmt = fm.fmt;
+                        }
+                    }
+                }
+
+                // Aynı satırdaki/karttaki format rozeti varsa öncelik ver
+                let rowFmt = '';
+                let p = el.parentElement;
+                for (let i = 0; i < 3 && p && p !== container; i++) {
+                    const pMeta = Array.from(p.querySelectorAll('img, svg, [aria-label], [title], span')).map((m) =>
+                        `${m.innerText || ''} ${m.getAttribute('alt') || ''} ${m.getAttribute('aria-label') || ''} ${m.getAttribute('title') || ''} ${m.getAttribute('src') || ''}`
+                    ).join(' ');
+                    const rm = pMeta.match(fmtRegex);
+                    if (rm) {
+                        rowFmt = rm[1].toUpperCase().replace(/\\s+/g, ' ');
+                        break;
+                    }
+                    p = p.parentElement;
+                }
+
+                const finalFmt = rowFmt || bestFmt || '';
+                if (finalFmt.toLowerCase().includes(targetFmt)) {
+                    entries.push({ time: t, fmt: finalFmt });
+                }
+            }
+            return entries;
+        }""",
+        target_format,
     )
 
-    entries = panel_data.get("entries", [])
-    panel_has_imax = panel_data.get("panelHasImax", False)
-
-    for entry in entries:
+    for entry in panel_data:
         t_str = entry.get("time", "")
-        fmt = entry.get("fmt", "")
+        fmt = entry.get("fmt", "IMAX")
         if not t_str:
             continue
-        if target_format not in fmt.lower() and not (panel_has_imax and len(entries) == 1):
-            continue
-        fmt_label = fmt or "IMAX"
-        sid = make_session_id(source, cinema_display, day_label, t_str, fmt_label)
+        sid = make_session_id(source, cinema_display, day_label, t_str, fmt)
         if sid not in seen_keys:
             seen_keys.add(sid)
             items.append(
@@ -384,39 +468,11 @@ def extract_imax_from_right_panel(
                     "cinema": cinema_display,
                     "day": day_label,
                     "time": t_str,
-                    "format": fmt_label,
+                    "format": fmt,
                     "url": url,
                 }
             )
-
-    if not items and day_label == "Aktif Gün":
-        print(f"[Paribu debug] {cinema_display} panelHasImax={panel_has_imax} entries={entries[:10]}")
-
     return items
-
-
-def click_right_day_tab(page, day_txt: str) -> bool:
-    clicked = page.evaluate(
-        """(targetDay) => {
-            const norm = targetDay.replace(/\\s+/g, ' ').trim().toLowerCase();
-            const els = Array.from(document.querySelectorAll('button, div, span'));
-            for (const el of els) {
-                const txt = (el.innerText || '').replace(/\\s+/g, ' ').trim().toLowerCase();
-                if (txt !== norm) continue;
-                const r = el.getBoundingClientRect();
-                if (r.x > 700 && r.width > 40 && r.height > 25) {
-                    el.scrollIntoView({ block: 'center' });
-                    el.click();
-                    return true;
-                }
-            }
-            return false;
-        }""",
-        day_txt,
-    )
-    if clicked:
-        page.wait_for_timeout(1200)
-    return bool(clicked)
 
 
 def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
@@ -449,38 +505,32 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
                 short_name = cinema_display.replace("Paribu Cineverse", "").strip()
                 cinema_clicked = click_card_by_text(page, short_name, wait_ms=2200)
 
-            day_buttons = page.evaluate(
-                """() => {
-                    const out = [];
-                    const els = Array.from(document.querySelectorAll('button, div, span'));
-                    for (const el of els) {
-                        const txt = (el.innerText || '').trim().replace(/\\s+/g, ' ');
-                        if (/^\\d{1,2}\\s+(Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara|Aralık)(\\s+(Pzt|Sal|Çar|Per|Cum|Cmt|Paz|Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi|Pazar))?$/i.test(txt)) {
-                            const r = el.getBoundingClientRect();
-                            if (r.width > 40 && r.height > 25 && r.x > 700) {
-                                out.push(txt);
-                            }
-                        }
-                    }
-                    return Array.from(new Set(out)).slice(0, 7);
-                }"""
-            )
+            _, day_info = get_right_panel_container_and_days(page)
+            day_labels = [d["label"] for d in day_info]
+            cinema_items = []
 
-            cinema_items = extract_imax_from_right_panel(
-                page, source, cinema_display, "Aktif Gün", url, target_format, seen_keys
-            )
-
-            for day_txt in day_buttons:
-                if click_right_day_tab(page, day_txt):
-                    cinema_items.extend(
-                        extract_imax_from_right_panel(
-                            page, source, cinema_display, day_txt, url, target_format, seen_keys
+            if day_info:
+                for d in day_info[:7]:
+                    try:
+                        page.mouse.click(d["x"], d["y"])
+                        page.wait_for_timeout(1300)
+                        cinema_items.extend(
+                            extract_imax_from_right_panel(
+                                page, source, cinema_display, d["label"], url, target_format, seen_keys
+                            )
                         )
+                    except Exception:
+                        continue
+            else:
+                cinema_items.extend(
+                    extract_imax_from_right_panel(
+                        page, source, cinema_display, "Aktif Gün", url, target_format, seen_keys
                     )
+                )
 
             print(
                 f"[Paribu] {cinema_display} -> film: {film_clicked} | salon: {cinema_clicked} | "
-                f"günler: {day_buttons} | IMAX: {len(cinema_items)}"
+                f"günler: {day_labels} | IMAX: {len(cinema_items)}"
             )
             found.extend(cinema_items)
     except Exception as e:
