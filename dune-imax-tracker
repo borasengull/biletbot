@@ -1,6 +1,0 @@
-dune-imax-tracker/
-├── .github/
-│   └── workflows/
-│       └── monitor.yml
-├── tracker.py
-└── seen_sessions.json
