@@ -283,22 +283,27 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
                     film_clicked = True
                     break
 
-            print(f"[Paribu] {cinema_display} seçildi: {cinema_clicked} | Dune seçildi: {film_clicked}")
-
-            # İsteğe bağlı IMAX filtresi varsa tıklamayı dene
+            imax_clicked = False
             for fmt_label in ("IMAX", "Imax"):
                 try:
                     loc = page.get_by_text(fmt_label, exact=True).first
                     if loc.is_visible(timeout=800):
                         loc.click(timeout=1500)
-                        page.wait_for_timeout(1200)
+                        page.wait_for_timeout(1500)
+                        imax_clicked = True
                         break
                 except Exception:
                     continue
 
+            print(
+                f"[Paribu] {cinema_display} -> salon: {cinema_clicked} | "
+                f"Dune: {film_clicked} | IMAX filtresi: {imax_clicked}"
+            )
+
             body_text = page.locator("body").inner_text()
             lines = [line.strip() for line in body_text.splitlines() if line.strip()]
 
+            # Tarih sekmelerini topla
             day_tabs = []
             for loc in page.locator("button, [role='tab'], div, span").all():
                 try:
@@ -328,13 +333,17 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
 
             cinema_sessions = 0
             for day_label, snap_lines in snapshots:
+                page_has_imax = any(target_format in ln.lower() for ln in snap_lines)
                 for i, line in enumerate(snap_lines):
-                    if TIME_RE.fullmatch(line):
-                        context = " ".join(snap_lines[max(0, i - 2) : i + 3])
-                        if target_format in context.lower() or "imax" in " ".join(snap_lines).lower():
-                            if target_format not in context.lower():
-                                continue
-                            sid = make_session_id(source, cinema_display, day_label, line, context)
+                    times_in_line = TIME_RE.findall(line)
+                    if not times_in_line:
+                        continue
+                    # Saat içeren satırda 24 saatlik gerçek seans saatlerini al
+                    for match in TIME_RE.finditer(line):
+                        t_str = match.group(0)
+                        context = " ".join(snap_lines[max(0, i - 3) : i + 3])
+                        if imax_clicked or (target_format in context.lower()) or page_has_imax:
+                            sid = make_session_id(source, cinema_display, day_label, t_str, "IMAX")
                             if sid not in seen_keys:
                                 seen_keys.add(sid)
                                 cinema_sessions += 1
@@ -344,12 +353,19 @@ def fetch_paribu_cineverse(browser, targets: list[dict]) -> list[dict]:
                                         "source": source,
                                         "cinema": cinema_display,
                                         "day": day_label,
-                                        "time": line,
-                                        "format": context,
+                                        "time": t_str,
+                                        "format": target.get("format", "IMAX"),
                                         "url": url,
                                     }
                                 )
+
             print(f"[Paribu] {cinema_display} IMAX seans sayısı: {cinema_sessions}")
+
+            if cinema_sessions == 0:
+                time_lines = [ln for ln in lines if TIME_RE.search(ln)]
+                print(f"[Paribu debug] {cinema_display} saat içeren satırlar:", time_lines[:15])
+                if not time_lines:
+                    print(f"[Paribu debug] {cinema_display} son 15 satır:", lines[-15:])
     except Exception as e:
         print(f"[Paribu Cineverse uyarı] Sayfa okunamadı: {e}")
     finally:
