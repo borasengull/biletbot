@@ -1,1 +1,58 @@
-[]
+[
+  {
+    "id": "a8aa3d0b238d9b54",
+    "day": "aktif-sekme",
+    "time": "21:20",
+    "format": "IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı",
+    "sig": "21:20@IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı"
+  },
+  {
+    "id": "03ab5e409f70357a",
+    "day": "YARIN 29 Ara",
+    "time": "11:55",
+    "format": "IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı",
+    "sig": "11:55@IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı|15:00@IMAX 2D Altyazılı 18:10 IMAX 2D Altyazılı|18:10@IMAX 2D Altyazılı 21:20 IMAX 2D Altyazılı|21:20@IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı"
+  },
+  {
+    "id": "4c9190bdda9b0140",
+    "day": "YARIN 29 Ara",
+    "time": "15:00",
+    "format": "IMAX 2D Altyazılı 18:10 IMAX 2D Altyazılı",
+    "sig": "11:55@IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı|15:00@IMAX 2D Altyazılı 18:10 IMAX 2D Altyazılı|18:10@IMAX 2D Altyazılı 21:20 IMAX 2D Altyazılı|21:20@IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı"
+  },
+  {
+    "id": "865afb2a0fa4ec85",
+    "day": "YARIN 29 Ara",
+    "time": "18:10",
+    "format": "IMAX 2D Altyazılı 21:20 IMAX 2D Altyazılı",
+    "sig": "11:55@IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı|15:00@IMAX 2D Altyazılı 18:10 IMAX 2D Altyazılı|18:10@IMAX 2D Altyazılı 21:20 IMAX 2D Altyazılı|21:20@IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı"
+  },
+  {
+    "id": "95c56d9edd546b49",
+    "day": "YARIN 29 Ara",
+    "time": "21:20",
+    "format": "IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı",
+    "sig": "11:55@IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı|15:00@IMAX 2D Altyazılı 18:10 IMAX 2D Altyazılı|18:10@IMAX 2D Altyazılı 21:20 IMAX 2D Altyazılı|21:20@IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı"
+  },
+  {
+    "id": "96854280e1b96a78",
+    "day": "PER 31 Ara",
+    "time": "11:55",
+    "format": "IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı",
+    "sig": "11:55@IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı|15:00@IMAX 2D Altyazılı 18:10 IMAX Altyazılı|18:10@IMAX Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER"
+  },
+  {
+    "id": "829a940f6dc1de57",
+    "day": "PER 31 Ara",
+    "time": "15:00",
+    "format": "IMAX 2D Altyazılı 18:10 IMAX Altyazılı",
+    "sig": "11:55@IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı|15:00@IMAX 2D Altyazılı 18:10 IMAX Altyazılı|18:10@IMAX Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER"
+  },
+  {
+    "id": "f2ce6559e5989d18",
+    "day": "PER 31 Ara",
+    "time": "18:10",
+    "format": "IMAX Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER",
+    "sig": "11:55@IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı|15:00@IMAX 2D Altyazılı 18:10 IMAX Altyazılı|18:10@IMAX Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER"
+  }
+]
