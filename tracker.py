@@ -301,68 +301,96 @@ def extract_imax_from_right_panel(
                 }
             }
 
-            if (container) {
-                return { text: container.innerText || '', matched_panel: true };
+            if (!container) {
+                const rightBlocks = candidates
+                    .filter((el) => {
+                        const r = el.getBoundingClientRect();
+                        const t = (el.innerText || '').trim();
+                        return r.x > 750 && r.width > 200 && r.height > 200 && t.length > 80 && t.length < 4000;
+                    })
+                    .sort((a, b) => (a.innerText || '').length - (b.innerText || '').length);
+                container = rightBlocks[0] || null;
             }
 
-            const rightBlocks = candidates
-                .filter((el) => {
-                    const r = el.getBoundingClientRect();
-                    const t = (el.innerText || '').trim();
-                    return r.x > 750 && r.width > 200 && r.height > 200 && t.length > 80 && t.length < 4000;
-                })
-                .map((el) => (el.innerText || '').trim());
-            const chosen = rightBlocks.sort((a, b) => a.length - b.length)[0] || '';
-            return { text: chosen, matched_panel: false };
+            if (!container) return { entries: [], panelHasImax: false };
+
+            const mediaMeta = Array.from(container.querySelectorAll('img, svg, [aria-label], [title]')).map((m) => {
+                const alt = m.getAttribute('alt') || '';
+                const aria = m.getAttribute('aria-label') || '';
+                const title = m.getAttribute('title') || '';
+                const src = m.getAttribute('src') || '';
+                const cls = typeof m.className === 'string' ? m.className : '';
+                return `${alt} ${aria} ${title} ${src} ${cls}`.toLowerCase();
+            });
+            const panelHasImax = mediaMeta.some((s) => s.includes('imax')) || (container.innerText || '').toLowerCase().includes('imax');
+
+            const timeRegex = /\\b([01]?\\d|2[0-3]):[0-5]\\d\\b/;
+            const entries = [];
+            const timeEls = Array.from(container.querySelectorAll('button, a, span, div')).filter((el) => {
+                if (el.children.length > 1) return false;
+                const t = (el.innerText || '').trim();
+                return /^([01]?\\d|2[0-3]):[0-5]\\d$/.test(t);
+            });
+
+            for (const el of timeEls) {
+                const t = (el.innerText || '').trim();
+                let fmt = '';
+                let p = el.parentElement;
+                for (let i = 0; i < 6 && p && p !== container.parentElement; i++) {
+                    const pText = (p.innerText || '').toLowerCase();
+                    const pMeta = Array.from(p.querySelectorAll('img, svg, [aria-label], [title]')).map((m) =>
+                        `${m.getAttribute('alt') || ''} ${m.getAttribute('aria-label') || ''} ${m.getAttribute('title') || ''} ${m.getAttribute('src') || ''}`.toLowerCase()
+                    );
+                    if (pText.includes('imax') || pMeta.some((s) => s.includes('imax'))) {
+                        fmt = pText.includes('alty') ? 'IMAX ALTY' : 'IMAX';
+                        break;
+                    }
+                    p = p.parentElement;
+                }
+                entries.push({ time: t, fmt });
+            }
+
+            if (!entries.length && timeRegex.test(container.innerText || '')) {
+                for (const line of (container.innerText || '').splitlines()) {
+                    const m = line.match(timeRegex);
+                    if (m) {
+                        entries.push({ time: m[0], fmt: panelHasImax ? 'IMAX' : '' });
+                    }
+                }
+            }
+
+            return { entries, panelHasImax };
         }"""
     )
 
-    panel_text = panel_data.get("text", "")
-    matched_panel = panel_data.get("matched_panel", False)
-    lines = [ln.strip() for ln in panel_text.splitlines() if ln.strip()]
-    current_format = ""
-    has_any_imax_in_panel = any(target_format in ln.lower() for ln in lines)
+    entries = panel_data.get("entries", [])
+    panel_has_imax = panel_data.get("panelHasImax", False)
 
-    for i, line in enumerate(lines):
-        up = line.upper()
-        if "IMAX" in up and len(line) <= 60:
-            current_format = line
+    for entry in entries:
+        t_str = entry.get("time", "")
+        fmt = entry.get("fmt", "")
+        if not t_str:
             continue
-        if (
-            re.search(r"\b(2D|3D|GOLD CLASS|4DX|SCREENX|STARIUM|D-BOX|MPX|KYTECH)\b", up)
-            and "IMAX" not in up
-            and len(line) <= 60
-        ):
-            current_format = line
+        if target_format not in fmt.lower() and not (panel_has_imax and len(entries) == 1):
             continue
-
-        for m in TIME_RE.finditer(line):
-            t_str = m.group(0)
-            neighbor = " ".join(lines[max(0, i - 2) : min(len(lines), i + 3)]).lower()
-            is_imax = (
-                target_format in current_format.lower()
-                or target_format in line.lower()
-                or (not current_format and has_any_imax_in_panel and target_format in neighbor)
+        fmt_label = fmt or "IMAX"
+        sid = make_session_id(source, cinema_display, day_label, t_str, fmt_label)
+        if sid not in seen_keys:
+            seen_keys.add(sid)
+            items.append(
+                {
+                    "id": sid,
+                    "source": source,
+                    "cinema": cinema_display,
+                    "day": day_label,
+                    "time": t_str,
+                    "format": fmt_label,
+                    "url": url,
+                }
             )
-            if is_imax:
-                sid = make_session_id(source, cinema_display, day_label, t_str, current_format or "IMAX")
-                if sid not in seen_keys:
-                    seen_keys.add(sid)
-                    items.append(
-                        {
-                            "id": sid,
-                            "source": source,
-                            "cinema": cinema_display,
-                            "day": day_label,
-                            "time": t_str,
-                            "format": current_format or "IMAX",
-                            "url": url,
-                        }
-                    )
 
     if not items and day_label == "Aktif Gün":
-        sample = [ln for ln in lines if "seans" in ln.lower() or "imax" in ln.lower() or ":" in ln][:12]
-        print(f"[Paribu debug] {cinema_display} panel_matched={matched_panel} sample={sample}")
+        print(f"[Paribu debug] {cinema_display} panelHasImax={panel_has_imax} entries={entries[:10]}")
 
     return items
 
