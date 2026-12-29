@@ -313,5 +313,41 @@
     "time": "21:20",
     "format": "IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı",
     "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "e589d55216464d00",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "YARIN 30 Ara",
+    "time": "11:55",
+    "format": "IMAX 2D Altyazılı 15:00 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "30d04dd5037b4ffe",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "YARIN 30 Ara",
+    "time": "15:00",
+    "format": "IMAX 2D Altyazılı 18:10 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "53eed774d2754353",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "YARIN 30 Ara",
+    "time": "18:10",
+    "format": "IMAX 2D Altyazılı 21:20 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "8b2174163ce9ee20",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "YARIN 30 Ara",
+    "time": "21:20",
+    "format": "IMAX 2D Altyazılı 22:00 Salon 14 Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
   }
 ]
