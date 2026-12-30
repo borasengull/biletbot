@@ -376,5 +376,14 @@
     "time": "18:10",
     "format": "IMAX Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER",
     "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "0eeb76639ee832d0",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "31 Aralık Perşembe",
+    "time": "12:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
   }
 ]
