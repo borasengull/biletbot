@@ -601,5 +601,41 @@
     "time": "18:10",
     "format": "IMAX Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER",
     "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "137348f0f433a7e3",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "YARIN 1 Oca",
+    "time": "12:45",
+    "format": "IMAX 2D Altyazılı 16:00 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "3375390ea5720afa",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "YARIN 1 Oca",
+    "time": "16:00",
+    "format": "IMAX 2D Altyazılı 19:15 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "ac9a8b5c1a41a5f6",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "YARIN 1 Oca",
+    "time": "19:15",
+    "format": "IMAX 2D Altyazılı 22:30 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "045d8ae10a08e15f",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "YARIN 1 Oca",
+    "time": "22:30",
+    "format": "IMAX 2D Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
   }
 ]
