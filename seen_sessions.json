@@ -385,5 +385,41 @@
     "time": "12:00",
     "format": "IMAX",
     "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "eacad838670de80c",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "PAZ 3 Oca",
+    "time": "12:00",
+    "format": "IMAX 2D Altyazılı 15:15 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "7fdd4fe7547da24e",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "PAZ 3 Oca",
+    "time": "15:15",
+    "format": "IMAX 2D Altyazılı 18:30 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "c84b7d5d75271681",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "PAZ 3 Oca",
+    "time": "18:30",
+    "format": "IMAX 2D Altyazılı 21:45 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "0218208c888c72bd",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "PAZ 3 Oca",
+    "time": "21:45",
+    "format": "IMAX 2D Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
   }
 ]
