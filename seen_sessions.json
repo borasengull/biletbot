@@ -637,5 +637,113 @@
     "time": "22:30",
     "format": "IMAX 2D Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER",
     "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "c4714fdffb8d12ea",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "aktif-sekme",
+    "time": "12:45",
+    "format": "IMAX 2D Altyazılı 16:00 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "5057601e1a398b4b",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "aktif-sekme",
+    "time": "16:00",
+    "format": "IMAX 2D Altyazılı 19:15 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "705083e02aeae670",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "aktif-sekme",
+    "time": "19:15",
+    "format": "IMAX 2D Altyazılı 22:30 IMAX 2D Altyazılı",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "9f41c1f254ce48f7",
+    "source": "worldcinezone",
+    "cinema": "Marmara Forum",
+    "day": "aktif-sekme",
+    "time": "22:30",
+    "format": "IMAX 2D Altyazılı Seans saatleri Biletinial'dan birkaç dakikada bir güncellenir; saate tıkladığında Biletinial'da o seansın koltuk seçimine geçersin. DİĞER FİLMLER",
+    "url": "https://www.worldcinezone.com.tr/film.html?id=dune-col-gezegeni-bolum-uc"
+  },
+  {
+    "id": "9f7a4e9398e56bf9",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "Aktif Gün",
+    "time": "14:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "c85c9f927db90dc4",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "Aktif Gün",
+    "time": "17:15",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "95742670881b70c6",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "Aktif Gün",
+    "time": "20:30",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "667d29aaaa5de609",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Akasya",
+    "day": "Aktif Gün",
+    "time": "23:45",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "857277d22b8e90ce",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "Aktif Gün",
+    "time": "14:45",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "f13c7b782d3da565",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "Aktif Gün",
+    "time": "18:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "3dd2f98285574358",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "Aktif Gün",
+    "time": "21:15",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
+  },
+  {
+    "id": "b4c6b41595ba67ed",
+    "source": "paribu_cineverse",
+    "cinema": "Paribu Cineverse Hilltown Küçükyalı",
+    "day": "Aktif Gün",
+    "time": "01:00",
+    "format": "IMAX",
+    "url": "https://www.paribucineverse.com/biletleme/~step~session~film~19444ca3-1e26-499a-aa85-8d872a515bfd"
   }
 ]
